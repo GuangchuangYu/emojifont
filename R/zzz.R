@@ -1,7 +1,3 @@
-.onLoad <- function(libname, pkgname) {
-    utils::globalVariables(c("fontawesome_data"))
-}
-
 .onAttach <- function(libname, pkgname) {
     tryCatch(load.emojifont(), error = function(e) {
         packageStartupMessage("Emoji font not loaded: ", conditionMessage(e))

@@ -12,7 +12,8 @@ sample_fontawesome(size, replace = FALSE)
 \item{replace}{Should sampling be with replacement?}
 }
 \value{
-random fontawesome
+random fontawesome aliases, which can be converted to text by
+  fontawesome()
 }
 \description{
 random fontawesome

@@ -4,12 +4,14 @@
 \alias{search_fontawesome}
 \title{search_fontawesome}
 \usage{
-search_fontawesome(str, approximate = FALSE)
+search_fontawesome(str, approximate = FALSE, ignore.case = FALSE)
 }
 \arguments{
 \item{str}{string text}
 
 \item{approximate}{logical}
+
+\item{ignore.case}{logical, ignore case when matching}
 }
 \value{
 corresponding aliases

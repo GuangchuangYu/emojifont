@@ -4,7 +4,7 @@
 \alias{search_emoji}
 \title{search_emoji}
 \usage{
-search_emoji(str, type = "aliases", approximate = FALSE)
+search_emoji(str, type = "aliases", approximate = FALSE, ignore.case = FALSE)
 }
 \arguments{
 \item{str}{string text}
@@ -12,6 +12,8 @@ search_emoji(str, type = "aliases", approximate = FALSE)
 \item{type}{one of 'aliases', 'description' and 'tags'}
 
 \item{approximate}{logical}
+
+\item{ignore.case}{logical, ignore case when matching}
 }
 \value{
 corresponding aliases, can be used to get unicode by emoji function

@@ -1,59 +1,62 @@
+.ef_state <- new.env(parent = emptyenv())
+
 #' @importFrom sysfonts font_add
 #' @importFrom showtext showtext_auto
 #' @importFrom proto proto
+#' @importFrom tools file_path_sans_ext
 efproto <- proto(expr={
-    get_path <- function(., type='emoji') {
-        if (type == 'emoji') {
-            font_folder <- "emoji_fonts"
-        } else {
-            font_folder <- "fonts"
-        }
-        system.file(font_folder, package="emojifont")
+    get_path <- function(., type = "emoji") {
+        folder <- switch(type,
+                         emoji = "emoji_fonts",
+                         fontawesome = "fonts",
+                         stop("unknown font type: ", type))
+        system.file(folder, package = "emojifont")
     }
-    list_fonts <- function(., type) {
-        list.files(get_path(type=type))
+    list_fonts <- function(., type = "emoji") {
+        files <- list.files(get_path(type = type))
+        files[grepl("\\.(ttf|otf|ttc)$", files, ignore.case = TRUE)]
     }
-    load_font <- function(., font, type='emoji') {
-        wd <- getwd()
-        font_path <- get_path(type=type)
-        setwd(font_path)
-        if (!file.exists(font)) {
-            setwd(wd)
-            stop("font doesn't exist...")
+    load_font <- function(., font, type = "emoji", family = NULL) {
+        path <- file.path(get_path(type = type), font)
+        if (!file.exists(path)) {
+            stop("font doesn't exist: ", font)
         }
-
-        font_add(sub("\\..*", "", font), font)
+        if (is.null(family)) {
+            family <- file_path_sans_ext(basename(font))
+        }
+        if (!family %in% .ef_state$loaded) {
+            font_add(family, regular = path)
+            .ef_state$loaded <- c(.ef_state$loaded, family)
+        }
         showtext_auto()
-        setwd(wd)
-    }
-    search <- function(., str, type, approximate=FALSE, font_data=emoji_data) {
-        if (approximate) {
-            i <- agrep(str, font_data[, type])
-        } else {
-            i <- grep(str, font_data[, type])
+        if (type == "emoji") {
+            .ef_state$emoji_family <- family
         }
-        unlist(font_data$aliases[i])
+        invisible(NULL)
     }
-    toUnicode <- function(., aliases, font_data=emoji_data) {
-        ## emoji_data$emoji[match(aliases, emoji_data$aliases)]
-        ##
-        ## match not work
-        ## eg.
-        ## > emoji_data$aliases[227]
-        ## [[1]]
-        ## [1] "dolphin" "flipper"
-        ## > match('dolphin', emoji_data$aliases)
-        ## [1] NA
-        ##
-        ii <- sapply(aliases, function(alias) {
-            if (length(font_data$aliases) == 0) return(NA_integer_)
-            i <- which(sapply(font_data$aliases, function(x) alias %in% x))
-            if (length(i) == 0) return(NA_integer_)
-            i
-        })
-        if (all(is.na(ii)))
-            return(NA)
-        font_data[ii,1]
+    search <- function(., str, type, approximate = FALSE, ignore.case = FALSE,
+                       font_data = emoji_data) {
+        x <- font_data[[type]]
+        if (is.null(x)) stop("unknown field: ", type)
+        if (is.list(x)) {
+            hit <- vapply(x, function(v) {
+                if (approximate) length(agrep(str, v, ignore.case = ignore.case)) > 0L
+                else any(grepl(str, v, ignore.case = ignore.case))
+            }, logical(1))
+            i <- which(hit)
+        } else {
+            i <- if (approximate) agrep(str, x, ignore.case = ignore.case)
+                 else grep(str, x, ignore.case = ignore.case)
+        }
+        unlist(font_data$aliases[i], use.names = FALSE)
+    }
+    toUnicode <- function(., aliases, font_data = emoji_data) {
+        if (length(aliases) == 0L) return(character(0))
+        keys <- unlist(font_data$aliases, use.names = FALSE)
+        n <- if (is.list(font_data$aliases)) lengths(font_data$aliases) else rep(1L, nrow(font_data))
+        values <- rep(font_data[[1]], n)
+        names(values) <- keys
+        unname(values[as.character(aliases)])
     }
 })
 
@@ -75,12 +78,14 @@ list.emojifonts <- function() {
 #' @param str string text
 #' @param type one of 'aliases', 'description' and 'tags'
 #' @param approximate logical
+#' @param ignore.case logical, ignore case when matching
 #' @return corresponding aliases, can be used to get unicode by emoji function
 #' @export
 #' @author ygc
-search_emoji <- function(str, type='aliases', approximate=FALSE) {
+search_emoji <- function(str, type='aliases', approximate=FALSE, ignore.case=FALSE) {
     type <- match.arg(type, c('description', 'aliases', 'tags'))
-    efproto$search(str=str, type=type, approximate=approximate)
+    efproto$search(str=str, type=type, approximate=approximate,
+                   ignore.case=ignore.case)
 }
 
 #' random emoji
@@ -89,20 +94,22 @@ search_emoji <- function(str, type='aliases', approximate=FALSE) {
 #' @title sample_emoji
 #' @param size a non-negative integer giving the number of items to choose
 #' @param replace Should sampling be with replacement?
-#' @return random emoji
+#' @return random emoji aliases, which can be converted to unicode by emoji()
 #' @export
 #' @examples
 #' sample_emoji(3)
 #' @author Guangchuang Yu
 sample_emoji <- function(size, replace=FALSE) {
-    sample(unlist(emoji_data$aliases), size, replace)
+    x <- unlist(emoji_data$aliases, use.names = FALSE)
+    sample(x, size, replace = replace || size > length(x))
 }
 
 mapper_ <- function(aliases, font_data) {
+    aliases <- as.character(aliases)
     res <- efproto$toUnicode(aliases=aliases, font_data=font_data)
-    ii <- is.na(res)
+    ii <- !is.na(aliases) & is.na(res)
     if (any(ii)) {
-        message('Invalid: ', paste(aliases[ii], collapse=', '))
+        message('Invalid: ', paste(unique(aliases[ii]), collapse=', '))
     }
     return(res)
 }
@@ -111,14 +118,26 @@ mapper_ <- function(aliases, font_data) {
 #'
 #'
 #' @title emoji
-#' @param aliases aliases
+#' @param aliases aliases (character strings that are already unicode are
+#'   returned unchanged)
 #' @return unicode
 #' @export
 #' @examples
 #' emoji('love_letter')
 #' @author Guangchuang Yu
 emoji <- function(aliases) {
-    mapper_(aliases, emoji_data)
+    aliases <- as.character(aliases)
+    res <- efproto$toUnicode(aliases=aliases, font_data=emoji_data)
+    if (length(res) != length(aliases)) {
+        res <- rep(res, length.out=length(aliases))
+    }
+    passthrough <- !is.na(aliases) & is.na(res) & grepl("[^ -~]", aliases)
+    res[passthrough] <- aliases[passthrough]
+    ii <- !is.na(aliases) & is.na(res)
+    if (any(ii)) {
+        message('Invalid: ', paste(unique(aliases[ii]), collapse=', '))
+    }
+    res
 }
 
 #' load emoji font
@@ -130,44 +149,49 @@ emoji <- function(aliases) {
 #' @export
 #' @author ygc
 load.emojifont <- function(font = NULL) {
+    avail <- list.emojifonts()
     if (!is.null(font) && font %in% c("EmojiOne.ttf", "OpenSansEmoji.ttf")) {
         message("Emoji font changed to OpenMoji; using OpenMoji for rendering")
-        candidates <- c("OpenMoji.ttf")
-        avail <- efproto$list_fonts(type = "emoji")
-        font <- intersect(candidates, avail)[1]
-        if (is.na(font) || !nzchar(font)) {
-            stop("No OpenMoji font available in inst/emoji_fonts")
-        }
-    } else if (is.null(font)) {
-        candidates <- c("OpenMoji.ttf")
-        avail <- efproto$list_fonts(type = "emoji")
-        font <- intersect(candidates, avail)[1]
-        if (is.na(font) || !nzchar(font)) {
-            stop("No emoji font available in inst/emoji_fonts")
-        }
+        font <- NULL
     }
-    efproto$load_font(font = font)
+    if (is.null(font)) {
+        font <- "OpenMoji.ttf"
+        if (!font %in% avail) {
+            if (length(avail) == 0) {
+                stop("No emoji font available in inst/emoji_fonts")
+            }
+            font <- avail[1]
+        }
+    } else if (!font %in% avail) {
+        stop("font doesn't exist: ", font)
+    }
+    efproto$load_font(font = font, type = "emoji")
+    invisible(NULL)
 }
 
 default_emoji_family <- function() {
-    candidates <- c("OpenMoji")
-    files <- efproto$list_fonts(type = "emoji")
-    bases <- sub("\\..*$", "", files)
-    fam <- intersect(candidates, bases)[1]
-    if (is.na(fam) || !nzchar(fam)) "OpenMoji" else fam
+    fam <- .ef_state$emoji_family
+    if (is.null(fam) || !nzchar(fam)) "OpenMoji" else fam
 }
 
+ensure_emoji_font <- function() {
+    if (is.null(.ef_state$emoji_family)) {
+        load.emojifont()
+    }
+    invisible(NULL)
+}
 
 #' @importFrom utils download.file
-get_emoji_data <- function() {
-    url <- "https://raw.githubusercontent.com/github/gemoji/master/db/emoji.json"
+get_emoji_data <- function(commit = "fadaeaf1f1a9be82b321316a6c5502e43138b2f6") {
+    if (!requireNamespace("jsonlite", quietly = TRUE)) {
+        stop("jsonlite is required to update sysdata")
+    }
+    url <- sprintf("https://raw.githubusercontent.com/github/gemoji/%s/db/emoji.json", commit)
     emoji_file <- tempfile(fileext='.json')
-    download.file(url, destfile=emoji_file)
-    jsonlite <- "jsonlite"
-    require(jsonlite, character.only=TRUE)
-    fromJSON <- eval(parse(text='fromJSON'))
-    emoji_data <- fromJSON(readLines(emoji_file))
-    #save(emoji_data, file="R/sysdata.rda")
-    return(emoji_data)
+    on.exit(unlink(emoji_file), add = TRUE)
+    old_timeout <- getOption("timeout")
+    options(timeout = max(300, old_timeout))
+    on.exit(options(timeout = old_timeout), add = TRUE)
+    download.file(url, destfile=emoji_file, quiet = TRUE)
+    jsonlite::fromJSON(emoji_file)
 }
-

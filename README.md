@@ -38,10 +38,9 @@ devtools::install_github("GuangchuangYu/emojifont")
 
 In addition to emoji font, I also packed other iconic fonts into this package.
 
-Currently, this package support Emoji Font and Font Awesome.
+Currently, this package supports OpenMoji and Font Awesome.
 
-+ `OpenMoji-Black.ttf` is downloaded from <https://github.com/hfg-gmuend/openmoji>
-+ `fontawesome-webfont.ttf` is downloaded from <https://github.com/FortAwesome/Font-Awesome>.
++ `OpenMoji.ttf` (OpenMoji Black 17.0) is downloaded from <https://github.com/hfg-gmuend/openmoji>
++ `fa-solid-900.otf`, `fa-regular-400.otf` and `fa-brands-400.otf` (Font Awesome Free 7.3.1) are downloaded from <https://github.com/FortAwesome/Font-Awesome>.
 
 Feel free to fork this package to add your favorite iconic fonts.
-

@@ -1,0 +1,20 @@
+Bundled fonts
+=============
+
+OpenMoji Black 17.0  (inst/emoji_fonts/OpenMoji.ttf)
+  Source:  https://github.com/hfg-gmuend/openmoji (tag 17.0.0)
+  License: CC BY-SA 4.0 (see inst/emoji_fonts/OpenMoji-LICENSE.txt)
+
+Font Awesome Free 7.3.1
+  Files:   inst/fonts/fa-solid-900.otf, fa-regular-400.otf, fa-brands-400.otf
+  Source:  https://github.com/FortAwesome/Font-Awesome
+  License: Fonts SIL OFL 1.1, Icons CC BY 4.0, Code MIT
+           (see inst/fonts/FontAwesome-LICENSE.txt)
+
+Emoji metadata
+==============
+
+gemoji db/emoji.json
+  Commit:  fadaeaf1f1a9be82b321316a6c5502e43138b2f6
+  Source:  https://github.com/github/gemoji
+  License: MIT

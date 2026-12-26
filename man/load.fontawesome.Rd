@@ -4,10 +4,11 @@
 \alias{load.fontawesome}
 \title{load.fontawesome}
 \usage{
-load.fontawesome(font = "fontawesome-webfont.ttf")
+load.fontawesome(font = NULL)
 }
 \arguments{
-\item{font}{font}
+\item{font}{optional font file in inst/fonts. NULL (default) loads the
+bundled Font Awesome 7 fonts (solid, regular and brands)}
 }
 \description{
 load fontawesome

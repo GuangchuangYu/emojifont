@@ -7,7 +7,8 @@
 emoji(aliases)
 }
 \arguments{
-\item{aliases}{aliases}
+\item{aliases}{aliases (character strings that are already unicode are
+returned unchanged)}
 }
 \value{
 unicode

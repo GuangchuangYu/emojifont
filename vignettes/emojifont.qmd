@@ -57,7 +57,10 @@ if (nzchar(om_path) && file.exists(file.path(om_path, "OpenMoji.ttf"))) {
   has_OpenMoji <- TRUE
 }
 
-has_fa_data <- TRUE
+fa_path <- system.file("fonts", package = "emojifont")
+has_fa_data <- all(file.exists(file.path(
+  fa_path, c("fa-solid-900.otf", "fa-regular-400.otf", "fa-brands-400.otf")
+)))
 ```
 
 ```{r}
@@ -121,28 +124,39 @@ kable(df, format = "html")
 
 # Font Awesome
 
-The package also supports Font Awesome icons.
+The package also supports Font Awesome icons (Font Awesome Free 7, including
+solid, regular and brands styles). Use `fontawesome_family()` to get the font
+family of each icon when drawing icons directly with `geom_text()`. The legacy
+family name `fontawesome-webfont` is still registered for backward
+compatibility and points to the solid style.
 
 ```{r, fig.showtext=TRUE, eval=has_fa_data}
 library(ggplot2)
 set.seed(20160309)
-fa <- fontawesome(c("fa-github", "fa-weibo", "fa-twitter", "fa-android", "fa-coffee"))
+aliases <- c("fa-github", "fa-weibo", "fa-twitter", "fa-android", "fa-coffee")
 d <- data.frame(
   x = rnorm(20),
   y = rnorm(20),
-  label = sample(fa, 20, replace = TRUE)
+  alias = sample(aliases, 20, replace = TRUE),
+  stringsAsFactors = FALSE
 )
+d$label <- fontawesome(d$alias)
+d$family <- fontawesome_family(d$alias)
 
 ggplot(d, aes(x, y, color = label, label = label)) +
-  geom_text(family = "fontawesome-webfont", size = 6) +
+  geom_text(aes(family = family), size = 6, show.legend = FALSE) +
   xlab(NULL) + ylab(NULL) +
-  theme(legend.text = element_text(family = "fontawesome-webfont"))
+  theme(legend.position = "none")
 ```
 
 A corresponding `geom_fontawesome` is also provided.
 
 ```{r, fig.showtext=TRUE, eval=has_fa_data}
 ggplot() + geom_fontawesome("fa-github", color = "black") + theme_void()
+ggplot() +
+  geom_fontawesome(c("fa-github", "fa-user", "fa-coffee"),
+                   x = 1:3, y = 1, color = "steelblue", size = 10) +
+  theme_void()
 ```
 
 # phylomoji
@@ -160,23 +174,14 @@ Consider manually opening a device (`X11()` in Linux, `quartz()` in macOS or `wi
 
 Currently, this package supports Emoji Font and Font Awesome.
 
-- `OpenMoji-Black.ttf` is downloaded from <https://github.com/hfg-gmuend/openmoji>
-- `fontawesome-webfont.ttf` is downloaded from <https://github.com/FortAwesome/Font-Awesome>.
+- `OpenMoji.ttf` (OpenMoji Black 17.0) is downloaded from <https://github.com/hfg-gmuend/openmoji>
+- `fa-solid-900.otf`, `fa-regular-400.otf` and `fa-brands-400.otf` (Font Awesome Free 7.3.1) are downloaded from <https://github.com/FortAwesome/Font-Awesome>.
 
 Feel free to fork this package to add your favorite iconic fonts.
 
 # Bugs/Feature requests
 
 If you have any, let me know: <https://github.com/GuangchuangYu/emojifont/issues>.
-
-# Session info
-
-Here is the output of `sessionInfo()` on the system on which this document was compiled:
-
-```{r}
-sessionInfo()
-```
-ub.com/GuangchuangYu/emojifont/issues>.
 
 # Session info
 

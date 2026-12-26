@@ -7,7 +7,8 @@
 fontawesome(aliases)
 }
 \arguments{
-\item{aliases}{aliases}
+\item{aliases}{aliases (with or without the 'fa-' prefix; CSS expressions
+such as 'fa-brands fa-github' are also accepted)}
 }
 \value{
 text

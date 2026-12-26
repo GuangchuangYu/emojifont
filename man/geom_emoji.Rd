@@ -21,7 +21,7 @@ geom_emoji(
 
 \item{size}{size}
 
-\item{x}{x positionsym}
+\item{x}{x position}
 
 \item{y}{y position}
 

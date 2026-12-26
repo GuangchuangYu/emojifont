@@ -6,12 +6,18 @@ all: rd check
 
 alldocs: rd site
 
+fonts:
+	Rscript inst/scripts/fetch_openmoji_black.R
+	Rscript inst/scripts/fetch_fontawesome.R
+
 data:
-	Rscript -e 'source("inst/scripts/fetch_twemoji.R")' ;\
-	Rscript -e 'emojifont:::download_emoji()'
+	Rscript -e 'pkgload::load_all(".", quiet = TRUE); emojifont:::update_sysdata()'
 
 rd:
 	Rscript -e 'roxygen2::roxygenise(".")'
+
+test:
+	Rscript -e 'pkgload::load_all(".", quiet = TRUE); testthat::test_dir("tests/testthat", stop_on_failure = TRUE)'
 
 build:
 	#cd ..;\
@@ -58,5 +64,3 @@ mdfiles:
 clean:
 	cd ..;\
 	$(RM) -r $(PKGNAME).Rcheck/
-
-

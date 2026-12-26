@@ -12,7 +12,7 @@ sample_emoji(size, replace = FALSE)
 \item{replace}{Should sampling be with replacement?}
 }
 \value{
-random emoji
+random emoji aliases, which can be converted to unicode by emoji()
 }
 \description{
 random emoji

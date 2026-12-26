@@ -1,44 +1,18 @@
+`%||%` <- function(x, y) if (is.null(x)) y else x
+
 #' search fontawesome
 #'
 #'
 #' @title search_fontawesome
 #' @param str string text
 #' @param approximate logical
+#' @param ignore.case logical, ignore case when matching
 #' @return corresponding aliases
 #' @export
 #' @author ygc
-search_fontawesome <- function(str, approximate=FALSE) {
-    ensure_fontawesome_data()
-    efproto$search(str=str, type='aliases', approximate=approximate, font_data=fontawesome_data)
-}
-
-fontawesome_data <- NULL
-
-ensure_fontawesome_data <- function() {
-    if (!exists("fontawesome_data", inherits = FALSE) ||
-        !is.data.frame(fontawesome_data) ||
-        nrow(fontawesome_data) == 0) {
-        df <- try(get_fontawesome_data(), silent = TRUE)
-        if (inherits(df, "try-error") || !is.data.frame(df) || nrow(df) == 0) {
-            .fa_hex <- c(
-                "fa-github"  = "f09b",
-                "fa-weibo"   = "f18a",
-                "fa-twitter" = "f099",
-                "fa-android" = "f17b",
-                "fa-coffee"  = "f0f4"
-            )
-            .glyph <- vapply(.fa_hex, function(h) intToUtf8(strtoi(h, 16L)), character(1))
-            .aliases <- names(.fa_hex)
-            .html <- paste0("&#x", unname(.fa_hex), ";")
-            df <- data.frame(
-                glyph = .glyph,
-                aliases = .aliases,
-                html = .html,
-                stringsAsFactors = FALSE
-            )
-        }
-        utils::assignInNamespace("fontawesome_data", df, ns = "emojifont")
-    }
+search_fontawesome <- function(str, approximate=FALSE, ignore.case=FALSE) {
+    efproto$search(str=str, type='aliases', approximate=approximate,
+                   ignore.case=ignore.case, font_data=fontawesome_data)
 }
 
 
@@ -48,86 +22,221 @@ ensure_fontawesome_data <- function() {
 #' @title sample_fontawesome
 #' @param size a non-negative integer giving the number of items to choose
 #' @param replace Should sampling be with replacement?
-#' @return random fontawesome
+#' @return random fontawesome aliases, which can be converted to text by
+#'   fontawesome()
 #' @export
 #' @examples
 #' sample_fontawesome(3)
 #' @author Guangchuang Yu
 sample_fontawesome <- function(size, replace=FALSE) {
-    ensure_fontawesome_data()
     x <- fontawesome_data$aliases
     if (length(x) == 0) return(character(0))
     sample(x, size, replace = replace || size > length(x))
+}
+
+fa_style_tokens <- c("fa-solid", "fa-regular", "fa-brands", "fa-classic",
+                     "fas", "far", "fab")
+
+fa_keys <- function(aliases) {
+    aliases <- as.character(aliases)
+    vapply(aliases, function(a) {
+        if (is.na(a)) return(NA_character_)
+        toks <- strsplit(trimws(a), "\\s+")[[1]]
+        if (!length(toks) || !nzchar(toks[1])) return(NA_character_)
+        f <- toks[grepl("^fa-", toks) & !toks %in% fa_style_tokens]
+        if (length(f)) return(f[length(f)])
+        paste0("fa-", toks[length(toks)])
+    }, character(1), USE.NAMES = FALSE)
+}
+
+fa_style_hint <- function(aliases) {
+    aliases <- as.character(aliases)
+    vapply(aliases, function(a) {
+        if (is.na(a)) return(NA_character_)
+        toks <- strsplit(trimws(a), "\\s+")[[1]]
+        if (any(toks %in% c("fa-regular", "far"))) return("regular")
+        if (any(toks %in% c("fa-brands", "fab"))) return("brands")
+        if (any(toks %in% c("fa-solid", "fas"))) return("solid")
+        NA_character_
+    }, character(1), USE.NAMES = FALSE)
 }
 
 #' convert fontawesome aliases to text
 #'
 #'
 #' @title fontawesome
-#' @param aliases aliases
+#' @param aliases aliases (with or without the 'fa-' prefix; CSS expressions
+#'   such as 'fa-brands fa-github' are also accepted)
 #' @return text
 #' @export
 #' @examples
 #' fontawesome('fa-twitter')
 #' @author ygc
 fontawesome <- function(aliases) {
-    ensure_fontawesome_data()
-    mapper_(aliases, fontawesome_data)
+    aliases <- as.character(aliases)
+    keys <- fa_keys(aliases)
+    res <- efproto$toUnicode(aliases = keys, font_data = fontawesome_data)
+    if (length(res) != length(aliases)) {
+        res <- rep(res, length.out = length(aliases))
+    }
+    ii <- !is.na(aliases) & is.na(res)
+    if (any(ii)) {
+        message('Invalid: ', paste(unique(aliases[ii]), collapse=', '))
+    }
+    res
+}
+
+#' family names for Font Awesome icons
+#'
+#'
+#' @title fontawesome_family
+#' @param aliases fontawesome aliases
+#' @param style one of 'solid', 'regular' and 'brands'; NULL uses the default
+#'   style of each icon
+#' @return font family names, one for each alias
+#' @export
+#' @examples
+#' fontawesome_family(c("fa-github", "fa-user"))
+#' fontawesome_family("fa-user", style = "regular")
+#' @author Guangchuang Yu
+fontawesome_family <- function(aliases, style = NULL) {
+    ensure_fontawesome_fonts()
+    aliases <- as.character(aliases)
+    keys <- fa_keys(aliases)
+    idx <- match(keys, fontawesome_data$aliases)
+    if (!is.null(style)) {
+        style <- match.arg(style, c("solid", "regular", "brands"))
+    }
+    hint <- fa_style_hint(aliases)
+    out <- rep(NA_character_, length(aliases))
+    for (i in seq_along(aliases)) {
+        if (is.na(idx[i])) next
+        avail <- strsplit(fontawesome_data$styles[idx[i]], ",", fixed = TRUE)[[1]]
+        st <- if (!is.null(style)) style else if (!is.na(hint[i])) hint[i] else fontawesome_data$style[idx[i]]
+        if (!st %in% avail) {
+            if (!is.null(style) || !is.na(hint[i])) {
+                message("Style '", st, "' is not available for ", aliases[i],
+                        "; using '", fontawesome_data$style[idx[i]], "'")
+            }
+            st <- fontawesome_data$style[idx[i]]
+        }
+        out[i] <- paste0("fa-", st)
+    }
+    ii <- !is.na(aliases) & is.na(idx)
+    if (any(ii)) {
+        message('Invalid: ', paste(unique(aliases[ii]), collapse=', '))
+    }
+    out
 }
 
 #' load fontawesome
 #'
 #'
 #' @title load.fontawesome
-#' @param font font
+#' @param font optional font file in inst/fonts. NULL (default) loads the
+#'   bundled Font Awesome 7 fonts (solid, regular and brands)
 #' @return NULL
 #' @export
 #' @author ygc
-load.fontawesome <- function(font = "fontawesome-webfont.ttf") {
-    efproto$load_font(font=font, type='fontawesome')
+load.fontawesome <- function(font = NULL) {
+    if (!is.null(font) && font %in% c("fontawesome-webfont.ttf", "fontawesome-webfont.otf")) {
+        message("Font Awesome font changed to Font Awesome 7; loading bundled Font Awesome 7 fonts")
+        font <- NULL
+    }
+    if (!is.null(font)) {
+        efproto$load_font(font=font, type='fontawesome', family="fontawesome-webfont")
+        return(invisible(NULL))
+    }
+    files <- c(solid = "fa-solid-900.otf",
+               regular = "fa-regular-400.otf",
+               brands = "fa-brands-400.otf")
+    avail <- efproto$list_fonts(type = "fontawesome")
+    for (style in names(files)) {
+        f <- files[[style]]
+        if (!f %in% avail) stop("Font Awesome font not found: ", f)
+        efproto$load_font(font = f, type = "fontawesome", family = paste0("fa-", style))
+    }
+    ## legacy family name, kept for backward compatibility (solid icons only)
+    efproto$load_font(font = files[["solid"]], type = "fontawesome",
+                      family = "fontawesome-webfont")
+    invisible(NULL)
 }
 
+ensure_fontawesome_fonts <- function() {
+    needed <- c("fa-solid", "fa-regular", "fa-brands")
+    if (!all(needed %in% .ef_state$loaded)) {
+        load.fontawesome()
+    }
+    invisible(NULL)
+}
 
-#' @importFrom utils read.delim
-get_fontawesome_data <- function() {
-    urls <- c(
-        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css",
-        "https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.css"
-    )
-    pat <- "\\.fa-([^:]+):before\\s*\\{[^}]*content:\\s*[\"']\\\\(f[0-9a-f]+)[\"']"
-    for (url_css in urls) {
-        css <- tryCatch(readLines(url_css, warn = FALSE), error = function(e) character())
-        if (!length(css)) next
-        s <- paste(css, collapse = "\n")
-        gm <- gregexpr(pat, s, ignore.case = TRUE, perl = TRUE)
-        starts <- attr(gm[[1]], "capture.start")
-        lens <- attr(gm[[1]], "capture.length")
-        if (!is.null(starts) && nrow(starts) > 0) {
-            alias_part <- mapply(function(st, ln) substr(s, st, st + ln - 1),
-                                 starts[, 1], lens[, 1], USE.NAMES = FALSE)
-            hex_part <- mapply(function(st, ln) substr(s, st, st + ln - 1),
-                               starts[, 2], lens[, 2], USE.NAMES = FALSE)
-            aliases <- paste0("fa-", alias_part)
-            hex <- hex_part
-            glyph <- vapply(hex, function(h) intToUtf8(strtoi(h, 16L)), character(1))
-            html <- paste0("&#x", hex, ";")
-            df <- data.frame(glyph = glyph, aliases = aliases, html = html, stringsAsFactors = FALSE)
-            df <- df[!duplicated(df$aliases), ]
-            rownames(df) <- NULL
-            return(df)
+default_fa_style <- function(styles) {
+    if ("solid" %in% styles) return("solid")
+    if ("brands" %in% styles) return("brands")
+    if ("regular" %in% styles) return("regular")
+    styles[1]
+}
+
+get_fontawesome_data <- function(version = "7.3.1",
+    base_url = sprintf("https://raw.githubusercontent.com/FortAwesome/Font-Awesome/%s/metadata", version)) {
+    if (!requireNamespace("jsonlite", quietly = TRUE)) {
+        stop("jsonlite is required to update sysdata")
+    }
+    old_timeout <- getOption("timeout")
+    options(timeout = max(300, old_timeout))
+    on.exit(options(timeout = old_timeout), add = TRUE)
+    icons <- jsonlite::fromJSON(paste0(base_url, "/icons.json"), simplifyVector = FALSE)
+    shims <- jsonlite::fromJSON(paste0(base_url, "/shims.json"), simplifyVector = FALSE)
+
+    rows <- list()
+    add_row <- function(hex, alias, style, styles, name, label) {
+        rows[[length(rows) + 1L]] <<- data.frame(
+            glyph = intToUtf8(strtoi(hex, 16L)),
+            aliases = paste0("fa-", alias),
+            html = paste0("&#x", tolower(hex), ";"),
+            style = style,
+            styles = paste(styles, collapse = ","),
+            name = name,
+            label = label,
+            stringsAsFactors = FALSE
+        )
+    }
+
+    icon_hex <- list()
+    icon_styles <- list()
+    icon_label <- list()
+    for (nm in names(icons)) {
+        ic <- icons[[nm]]
+        hex <- ic$unicode
+        if (is.null(hex) || !nzchar(hex)) next
+        styles <- unlist(ic$free, use.names = FALSE)
+        if (!length(styles)) styles <- unlist(ic$styles, use.names = FALSE)
+        if (!length(styles)) next
+        st <- default_fa_style(styles)
+        lbl <- ic$label %||% nm
+        icon_hex[[nm]] <- hex
+        icon_styles[[nm]] <- styles
+        icon_label[[nm]] <- lbl
+        aliases <- c(nm, unlist(ic$aliases$names, use.names = FALSE))
+        for (a in unique(aliases)) {
+            add_row(hex, a, st, styles, nm, lbl)
         }
     }
-    stop("No fontawesome mappings parsed from CSS at ", paste(urls, collapse = " | "))
+    for (sh in shims) {
+        if (length(sh) < 3L) next
+        old <- sh[[1L]]
+        prefix <- sh[[2L]]
+        new <- sh[[3L]]
+        if (is.null(new) || !new %in% names(icon_hex)) next
+        styles <- icon_styles[[new]]
+        st <- default_fa_style(styles)
+        if (!is.null(prefix) && prefix == "far" && "regular" %in% styles) {
+            st <- "regular"
+        }
+        add_row(icon_hex[[new]], old, st, styles, new, icon_label[[new]])
+    }
+    df <- do.call(rbind, rows)
+    df <- df[!duplicated(df$aliases), , drop = FALSE]
+    rownames(df) <- NULL
+    df
 }
-
-
-## example
-## library(emojifont)
-## load.fontawesome()
-## set.seed(123)
-## d = data.frame(x=rnorm(20),
-##                y=rnorm(20),
-##                z=sample(fontawesome(c('fa-weibo','fa-github', 'fa-twitter', 'fa-apple')), replace=T, 10))
-
-## library(ggplot2)
-## ggplot(d, aes(x, y, color=z)) + geom_text(aes(label=z), family='fontawesome-webfont', size=8)

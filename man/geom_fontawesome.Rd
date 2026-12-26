@@ -10,7 +10,8 @@ geom_fontawesome(
   size = 120,
   x = 1,
   y = 1,
-  ...
+  ...,
+  style = NULL
 )
 }
 \arguments{
@@ -25,6 +26,9 @@ geom_fontawesome(
 \item{y}{y position}
 
 \item{...}{additional parameter for geom_text}
+
+\item{style}{Font Awesome style, one of 'solid', 'regular' and 'brands';
+NULL uses the default style of each icon}
 }
 \value{
 ggplot2 layer

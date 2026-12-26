@@ -1,4 +1,5 @@
 Makefile
+^\.github$
 mkdocs
 docs
 vignettes/*_files
