@@ -1,6 +1,6 @@
 Makefile
 ^\.github$
-mkdocs
+^AGENTS\.md$
 docs
 vignettes/*_files
 ^CRAN-SUBMISSION$

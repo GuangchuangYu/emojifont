@@ -5,7 +5,8 @@
 #'
 #' @title search_fontawesome
 #' @param str string text
-#' @param approximate logical
+#' @param approximate logical; fuzzy matching (falls back to exact substring
+#'   matching for patterns shorter than 3 characters)
 #' @param ignore.case logical, ignore case when matching
 #' @return corresponding aliases
 #' @export
@@ -31,7 +32,7 @@ search_fontawesome <- function(str, approximate=FALSE, ignore.case=FALSE) {
 sample_fontawesome <- function(size, replace=FALSE) {
     x <- fontawesome_data$aliases
     if (length(x) == 0) return(character(0))
-    sample(x, size, replace = replace || size > length(x))
+    sample(x, size, replace = replace)
 }
 
 fa_style_tokens <- c("fa-solid", "fa-regular", "fa-brands", "fa-classic",
@@ -100,7 +101,6 @@ fontawesome <- function(aliases) {
 #' fontawesome_family("fa-user", style = "regular")
 #' @author Guangchuang Yu
 fontawesome_family <- function(aliases, style = NULL) {
-    ensure_fontawesome_fonts()
     aliases <- as.character(aliases)
     keys <- fa_keys(aliases)
     idx <- match(keys, fontawesome_data$aliases)
@@ -236,6 +236,7 @@ get_fontawesome_data <- function(version = "7.3.1",
         add_row(icon_hex[[new]], old, st, styles, new, icon_label[[new]])
     }
     df <- do.call(rbind, rows)
+    if (is.null(df)) stop("No Font Awesome icons parsed")
     df <- df[!duplicated(df$aliases), , drop = FALSE]
     rownames(df) <- NULL
     df

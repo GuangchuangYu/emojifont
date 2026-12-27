@@ -1,5 +1,10 @@
-# emojifont 0.6.0.002
+# emojifont 0.6.0.003
 
++ make `search_emoji()` and `search_fontawesome()` match patterns literally and fall back to exact matching for short approximate searches
++ `fontawesome_family()` no longer loads fonts or enables `showtext`
++ `sample_emoji()` and `sample_fontawesome()` now respect `replace = FALSE` when size exceeds the pool
++ add tests for `emojifont.auto_showtext`, literal search, offline Font Awesome lookups and sampling
++ remove unused `mapper_()`, old mkdocs site build files and unused vignette assets; exclude `AGENTS.md` from the source tarball
 + require showtext >= 0.9 and update the vignette: RStudio's graphics device has been supported by showtext since version 0.9
 + add option `emojifont.auto_showtext = FALSE` to prevent `showtext` from being enabled globally when loading the package
 + document rendering of colour/composed emoji with ragg and a system colour emoji font (showtext cannot shape flag and ZWJ sequences)

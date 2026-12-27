@@ -18,3 +18,20 @@ test_that("load.fontawesome registers all styles", {
     fams <- sysfonts::font_families()
     expect_true(all(c("fa-solid", "fa-regular", "fa-brands") %in% fams))
 })
+
+test_that("emojifont.auto_showtext controls showtext_auto()", {
+    old_opt <- getOption("emojifont.auto_showtext", TRUE)
+    had_hook <- any(vapply(getHook("plot.new"), inherits, logical(1),
+                           "showtext_hook"))
+    showtext::showtext_auto(FALSE)
+    options(emojifont.auto_showtext = FALSE)
+    load.emojifont()
+    expect_false(any(vapply(getHook("plot.new"), inherits, logical(1),
+                            "showtext_hook")))
+    options(emojifont.auto_showtext = TRUE)
+    load.emojifont()
+    expect_true(any(vapply(getHook("plot.new"), inherits, logical(1),
+                           "showtext_hook")))
+    options(emojifont.auto_showtext = old_opt)
+    showtext::showtext_auto(had_hook)
+})

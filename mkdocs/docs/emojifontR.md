@@ -1,1 +1,0 @@
-../emojifont/emojifontR.md

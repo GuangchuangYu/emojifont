@@ -11,7 +11,8 @@ search_emoji(str, type = "aliases", approximate = FALSE, ignore.case = FALSE)
 
 \item{type}{one of 'aliases', 'description' and 'tags'}
 
-\item{approximate}{logical}
+\item{approximate}{logical; fuzzy matching (falls back to exact substring
+matching for patterns shorter than 3 characters)}
 
 \item{ignore.case}{logical, ignore case when matching}
 }

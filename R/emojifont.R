@@ -40,17 +40,31 @@ efproto <- proto(expr={
                        font_data = emoji_data) {
         x <- font_data[[type]]
         if (is.null(x)) stop("unknown field: ", type)
-        if (is.list(x)) {
-            hit <- vapply(x, function(v) {
-                if (approximate) length(agrep(str, v, ignore.case = ignore.case)) > 0L
-                else any(grepl(str, v, ignore.case = ignore.case))
-            }, logical(1))
-            i <- which(hit)
-        } else {
-            i <- if (approximate) agrep(str, x, ignore.case = ignore.case)
-                 else grep(str, x, ignore.case = ignore.case)
+        if (approximate && nchar(str) < 3L) {
+            approximate <- FALSE
         }
-        unlist(font_data$aliases[i], use.names = FALSE)
+        match_chr <- function(v) {
+            if (approximate) {
+                length(agrep(str, v, ignore.case = ignore.case, fixed = TRUE)) > 0L
+            } else if (ignore.case) {
+                any(grepl(tolower(str), tolower(v), fixed = TRUE))
+            } else {
+                any(grepl(str, v, fixed = TRUE))
+            }
+        }
+        if (is.list(x)) {
+            i <- which(vapply(x, match_chr, logical(1)))
+        } else {
+            i <- if (approximate) {
+                agrep(str, x, ignore.case = ignore.case, fixed = TRUE)
+            } else if (ignore.case) {
+                grep(tolower(str), tolower(x), fixed = TRUE)
+            } else {
+                grep(str, x, fixed = TRUE)
+            }
+        }
+        res <- unlist(font_data$aliases[i], use.names = FALSE)
+        if (is.null(res)) character(0) else res
     }
     toUnicode <- function(., aliases, font_data = emoji_data) {
         if (length(aliases) == 0L) return(character(0))
@@ -79,7 +93,8 @@ list.emojifonts <- function() {
 #' @title search_emoji
 #' @param str string text
 #' @param type one of 'aliases', 'description' and 'tags'
-#' @param approximate logical
+#' @param approximate logical; fuzzy matching (falls back to exact substring
+#'   matching for patterns shorter than 3 characters)
 #' @param ignore.case logical, ignore case when matching
 #' @return corresponding aliases, can be used to get unicode by emoji function
 #' @export
@@ -103,17 +118,7 @@ search_emoji <- function(str, type='aliases', approximate=FALSE, ignore.case=FAL
 #' @author Guangchuang Yu
 sample_emoji <- function(size, replace=FALSE) {
     x <- unlist(emoji_data$aliases, use.names = FALSE)
-    sample(x, size, replace = replace || size > length(x))
-}
-
-mapper_ <- function(aliases, font_data) {
-    aliases <- as.character(aliases)
-    res <- efproto$toUnicode(aliases=aliases, font_data=font_data)
-    ii <- !is.na(aliases) & is.na(res)
-    if (any(ii)) {
-        message('Invalid: ', paste(unique(aliases[ii]), collapse=', '))
-    }
-    return(res)
+    sample(x, size, replace = replace)
 }
 
 #' convert emoji aliases to unicode

@@ -72,12 +72,10 @@ To use emoji, we need to use their corresponding unicode. Emoji unicode can be f
 #| echo: false
 
 library(emojifont)
-has_OpenMoji <- FALSE
 om_path <- system.file("emoji_fonts", package = "emojifont")
-if (nzchar(om_path) && file.exists(file.path(om_path, "OpenMoji.ttf"))) {
-  try(load.emojifont("OpenMoji.ttf"), silent = TRUE)
-  has_OpenMoji <- TRUE
-}
+has_OpenMoji <- nzchar(om_path) &&
+  file.exists(file.path(om_path, "OpenMoji.ttf")) &&
+  !inherits(try(load.emojifont("OpenMoji.ttf"), silent = TRUE), "try-error")
 
 fa_path <- system.file("fonts", package = "emojifont")
 has_fa_data <- all(file.exists(file.path(

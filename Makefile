@@ -4,8 +4,6 @@ PKGSRC  := $(shell basename `pwd`)
 
 all: rd check
 
-alldocs: rd site
-
 fonts:
 	Rscript inst/scripts/fetch_openmoji_black.R
 	Rscript inst/scripts/fetch_fontawesome.R
@@ -41,25 +39,6 @@ check:
 check2: build
 	cd ..;\
 	R CMD check --as-cran $(PKGNAME)_$(PKGVERS).tar.gz
-
-
-site: mkdocs
-
-mkdocs: mdfiles
-	cd mkdocs;\
-	mkdocs build;\
-	cd ../docs;\
-	rm -rf fonts;\
-	rm -rf css/font-awesome*
-
-
-mdfiles:
-	cd mkdocs;\
-	Rscript -e 'library(ypages); gendoc("src/index.md", "blue", "docs/index.md")';\
-	Rscript -e 'library(ypages); gendoc("src/gallery.md", "blue", "docs/gallery.md")';\
-	cd docs;\
-	ln -f -s ../emojifont/* ./;\
-	ln -f -s ../mysoftware/* ./
 
 clean:
 	cd ..;\

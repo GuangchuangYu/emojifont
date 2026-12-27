@@ -9,7 +9,8 @@ search_fontawesome(str, approximate = FALSE, ignore.case = FALSE)
 \arguments{
 \item{str}{string text}
 
-\item{approximate}{logical}
+\item{approximate}{logical; fuzzy matching (falls back to exact substring
+matching for patterns shorter than 3 characters)}
 
 \item{ignore.case}{logical, ignore case when matching}
 }

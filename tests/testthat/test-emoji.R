@@ -27,11 +27,18 @@ test_that("search_emoji matches aliases, tags and descriptions", {
                      search_emoji("smile"))
 })
 
+test_that("search handles literal special characters and short patterns", {
+    expect_identical(search_emoji("["), character(0))
+    expect_identical(search_emoji("("), character(0))
+    expect_identical(search_emoji("["), search_emoji("[", approximate = TRUE))
+    expect_identical(search_emoji("a"), search_emoji("a", approximate = TRUE))
+})
+
 test_that("sample_emoji returns valid aliases", {
     set.seed(1)
     x <- sample_emoji(3)
     expect_length(x, 3)
     expect_false(anyNA(emoji(x)))
-    ## size larger than the pool works (replace automatically)
-    expect_length(sample_emoji(5000), 5000)
+    expect_error(sample_emoji(5000), "larger than")
+    expect_length(sample_emoji(5000, replace = TRUE), 5000)
 })
