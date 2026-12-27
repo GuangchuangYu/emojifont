@@ -1,5 +1,9 @@
-# emojifont 0.6.0.001
+# emojifont 0.6.0.002
 
++ require showtext >= 0.9 and update the vignette: RStudio's graphics device has been supported by showtext since version 0.9
++ add option `emojifont.auto_showtext = FALSE` to prevent `showtext` from being enabled globally when loading the package
++ document rendering of colour/composed emoji with ragg and a system colour emoji font (showtext cannot shape flag and ZWJ sequences)
++ document that `emoji()` covers emoji aliases rather than non-emoji dingbats such as U+2717
 + upgrade bundled OpenMoji font to 17.0 (was 16.0) and Font Awesome to 7.3.1 (was 4.7), with solid/regular/brands styles
 + add `fontawesome_family()` to get the font family for Font Awesome icons
 + `geom_fontawesome()` now selects the correct font family per icon and accepts `style`

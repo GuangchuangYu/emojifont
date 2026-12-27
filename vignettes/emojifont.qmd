@@ -40,6 +40,28 @@ Or the development version from GitHub:
 devtools::install_github("GuangchuangYu/emojifont")
 ```
 
+## Coexistence with other fonts
+
+Loading `emojifont` registers the bundled fonts and enables `showtext` for
+rendering them, and `showtext` takes over text rendering for all new plots.
+Font families that are not registered with `sysfonts` (for example fonts that
+are only known to the graphics device) are then replaced by `'sans'` and a
+warning such as `font family 'Quadon' not found` may appear.
+
+If you only need the alias conversion or want to control `showtext` yourself,
+set the option before loading the package:
+
+```r
+options(emojifont.auto_showtext = FALSE)
+library(emojifont)
+```
+
+The bundled fonts are still registered, but `showtext` is not enabled. Call
+`showtext::showtext_auto()` when you need to render emoji/icon glyphs and
+`showtext::showtext_auto(FALSE)` to turn it off again. To use another font in
+the same `showtext`-rendered plot, register it with `sysfonts::font_add()`, or
+use a device with system font support (see the `ragg` example below).
+
 # Emoji characters
 
 To use emoji, we need to use their corresponding unicode. Emoji unicode can be found in
@@ -67,6 +89,13 @@ has_fa_data <- all(file.exists(file.path(
 search_emoji("smile")
 emoji(search_emoji("smile"))
 ```
+
+`emoji()` uses the gemoji alias table bundled with the package, which covers
+Unicode emoji but not general dingbats. For example, `✗` (U+2717, "ballot x")
+is not in gemoji or OpenMoji; the closest emoji are `emoji("x")` (❌, U+274C)
+and `emoji("heavy_multiplication_x")` (✖, U+2716). Unicode input that is not an
+alias is returned unchanged by `emoji()`, but it must be rendered with a font
+that contains the glyph.
 
 # Emoji in R plot
 
@@ -159,6 +188,33 @@ ggplot() +
   theme_void()
 ```
 
+# Colour emoji and composed emoji
+
+`emojifont` renders single-codepoint glyphs with `showtext` and a monochrome
+font. `showtext` does not perform OpenType shaping/ligatures, so sequences that
+are supposed to be composed into one glyph—such as flags (two regional
+indicator codepoints), ZWJ family emoji, skin-tone modifiers or keycaps—are
+drawn as their component characters. Colour emoji fonts are also not supported
+by `showtext`.
+
+For colour emoji and composed sequences, use the graphics device from the
+'ragg' package with a system colour emoji font (Noto Color Emoji on Linux,
+Apple Color Emoji on macOS, Segoe UI Emoji on Windows). Since `emojifont`
+enables `showtext` on attach, disable it first:
+
+```{r, eval=FALSE}
+library(ggplot2)
+library(emojifont)
+
+showtext::showtext_auto(FALSE)
+
+d <- data.frame(x = 1:2, y = 1, flag = emoji(c("australia", "us")))
+p <- ggplot(d, aes(x, y, label = flag)) + geom_text(size = 10) + theme_void()
+ggsave("flags.png", p, device = ragg::agg_png, width = 4, height = 2, dpi = 300)
+```
+
+Use `showtext::showtext_auto()` to enable `showtext` again afterwards.
+
 # phylomoji
 
 Creating phylomoji is possible using `emojifont` and `ggtree`, please refer to:
@@ -166,9 +222,11 @@ Creating phylomoji is possible using `emojifont` and `ggtree`, please refer to:
 
 # Limitation
 
-RStudio uses a different graphics device handling and `showtext` may be incompatible with it.
-Since `emojifont` uses `showtext` as backend to parse emoji font, it may also be incompatible with RStudio.
-Consider manually opening a device (`X11()` in Linux, `quartz()` in macOS or `windows()` in Windows).
+RStudio's built-in graphics device (RStudioGD) has been supported by `showtext`
+since version 0.9, and `emojifont` requires `showtext (>= 0.9)`, so emoji
+rendered through `showtext` work in the RStudio Plots pane. If you are using an
+older version of `showtext`, upgrade it or open another device (`X11()` on
+Linux, `quartz()` on macOS or `windows()` on Windows).
 
 # Note
 

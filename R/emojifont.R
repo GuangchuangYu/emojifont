@@ -28,7 +28,9 @@ efproto <- proto(expr={
             font_add(family, regular = path)
             .ef_state$loaded <- c(.ef_state$loaded, family)
         }
-        showtext_auto()
+        if (isTRUE(getOption("emojifont.auto_showtext", TRUE))) {
+            showtext_auto()
+        }
         if (type == "emoji") {
             .ef_state$emoji_family <- family
         }
